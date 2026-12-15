@@ -6,7 +6,8 @@
   "main": "./_build/assets/index.js",
   "scripts": {
     "build": "webpack --progress --mode production",
-    "test": "node --test test/modx-grammar.test.mjs"
+    "test": "node --test test/modx-grammar.test.mjs",
+    "postinstall": "node scripts/copy-themes.mjs"
   },
   "devDependencies": {
     "@babel/cli": "^7.29.20",
