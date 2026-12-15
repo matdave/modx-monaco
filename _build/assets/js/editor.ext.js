@@ -1,4 +1,5 @@
-import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
+import * as monaco from 'monaco-editor/editor/editor.api';
+import { jsonDefaults } from 'monaco-editor/languages/features/json/register';
 
 Ext.ns('Monaco');
 Monaco.Editor = function(config, editorConfig) {
@@ -317,7 +318,7 @@ Ext.extend(Monaco.Editor,
             function reqListener () {
                 try {
                     const json = JSON.parse(this.responseText);
-                    monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
+                    jsonDefaults.setDiagnosticsOptions({
                         validate: true,
                         schemas: [{
                             fileMatch: ['*'],
@@ -422,6 +423,11 @@ Ext.extend(Monaco.TextEditor,
                     this.language = 'plaintext';
                     break;
             }
+        },
+        reset: function() {
+            Monaco.TextEditor.superclass.reset.call(this);
+            this.applyEmptyText();
+            MODx.fireEvent('ready');
         }
     }
 );

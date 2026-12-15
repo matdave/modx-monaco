@@ -91,7 +91,7 @@ module.exports = {
                     ],
                     worker: {
                         id: "modx",
-                        entry: "vs/language/html/html.worker"
+                        entry: "vs/languages/features/html/html.worker"
                     }
                 }
             ]

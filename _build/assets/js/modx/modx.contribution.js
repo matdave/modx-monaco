@@ -1,4 +1,4 @@
-import { registerLanguage } from 'monaco-editor/esm/vs/basic-languages/_.contribution';
+import { registerLanguage } from 'monaco-editor/languages/definitions/_.contribution';
 
 registerLanguage({
     id: "modx",

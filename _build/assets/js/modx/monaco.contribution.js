@@ -1,4 +1,4 @@
-import { registerHTMLLanguageService } from "monaco-editor/esm/vs/language/html/monaco.contribution";
+import { registerHTMLLanguageService } from "monaco-editor/languages/features/html/register";
 
 registerHTMLLanguageService(
     'modx',

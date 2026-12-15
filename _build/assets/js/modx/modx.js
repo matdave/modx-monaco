@@ -1,4 +1,4 @@
-import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
+import * as monaco from 'monaco-editor/editor/editor.api';
 
 const EMPTY_ELEMENTS = [
     "area",
@@ -19,8 +19,10 @@ const EMPTY_ELEMENTS = [
     "wbr"
 ];
 
+const MODX_TAG_OPEN = /(\[\[)(!?)((?:\+{1,2}|[~*$%])?)([\w\-.]*)/;
+
 const conf = {
-    wordPattern: new RegExp(`(-?\d*\.\d\w*)|([^\`~!@$^&*%()=+\[{\]}\|;:'",.<>\/\s]+)`, 'g'),
+    wordPattern: /(-?\d*\.\d\w*)|([^\`\~\!\@\$\^\&\*\(\)\=\+\[\{\]\}\\\|\;\:\'\"\,\.\<\>\/\s]+)/g,
     comments: {
         blockComment: ["[[-", "]]"]
     },
@@ -82,7 +84,7 @@ const language = {
     tokenizer: {
         root: [
             [/(\[\[-)/, [{ token:"delimiter", next:"@modxComment" }]],
-            [/(\[\[)(!?)([+*$%]?\+{0,2})((?:[\w\-.]+)?[\w\-.]+)/, ["delimiter", "delimiter", "delimiter", { token:"tag", next:"@main" }]],
+            [MODX_TAG_OPEN, ["delimiter", "delimiter", "delimiter", { token:"tag", next:"@main" }]],
             [/(\[\^)(!?)((?:[\w\-.]+)?[\w\-.]+)/, ["delimiter", "delimiter", { token:"attribute.name", next:"@timing" }]],
             // HTML
             [/<!DOCTYPE/, "metatag", "@doctype"],
@@ -99,28 +101,32 @@ const language = {
          */
         main: [
             [/(]])/, "delimiter", "@pop"],
-            [/([?:&@])((?:[\w\-.]+:)?[\w\-.]+)+/, ["delimiter", { token:"attribute.name", next:"@attribute"}]],
+            [MODX_TAG_OPEN, ["delimiter", "delimiter", "delimiter", { token:"tag", next:"@main" }]],
+            [/([?:&@])([\w\-.]+)(?=\s*=)/, ["delimiter", { token:"attribute.name", next:"@attribute"}]],
+            [/([?:&@])([\w\-.]+)/, ["delimiter", "attribute.name"]],
             [/([?:&@=])/, "delimiter"],
-            [/[\^`]/, {token: "attribute.value", next: "@modxValue"}],
+            [/`/, {token: "attribute.value", next: "@modxValue"}],
             [/[ \t\r\n]+/],
         ],
         attribute: [
+            [/(]])/, { token: "delimiter", next: "@pop", goBack: 2 }],
             [/=/, "delimiter", "@pop"],
+            [/[ \t\r\n]+/],
             [/((?:[\w\-.]+:)?[\w\-.]+)/, "attribute.name"],
         ],
         modxComment: [
             [/(]])/, "delimiter", "@pop"],
             [/([?:&@=<>!/\\"'])/, "delimiter"],
             [/((?:[\w\-]+:)?[\w\-]+)/, "comment"],
-            [/(\[\[)(!?)([+*$%]?\+{0,2})((?:[\w\-.]+)?[\w\-.]+)/, ["delimiter", "delimiter", "delimiter", { token:"comment", next:"@modxComment" }]],
-            [/(\[\^)(!?)((?:[\w\-.]+)?[\w\-.]+)/, ["delimiter", "delimiter", { token:"comment", next:"@modxComment" }]],
+            [MODX_TAG_OPEN, ["delimiter", "delimiter", "delimiter", { token:"comment", next:"@modxComment" }]],
+            [/(\[\^)(!?)((?:[\w\-.]+)?[\w\-.]+)/, ["delimiter", "delimiter", { token:"comment", next:"@timing" }]],
             [/[ \t\r\n]+/]
         ],
         modxValue: [
-            [/[\^`]/, "delimiter", "@pop"],
+            [/`/, "delimiter", "@pop"],
             [/([?:&@=<>!/\\"'])/, "delimiter"],
-            [/[\w\-]+/, "attribute.value"],
-            [/(\[\[)(!?)([+*$%]?\+{0,2})((?:[\w\-.]+)?[\w\-.]+)/, ["delimiter", "delimiter", "delimiter", { token:"attribute.name", next:"@main" }]],
+            [/[\w\-^]+/, "attribute.value"],
+            [MODX_TAG_OPEN, ["delimiter", "delimiter", "delimiter", { token:"attribute.name", next:"@main" }]],
             [/[ \t\r\n]+/]
         ],
         timing: [
@@ -148,7 +154,7 @@ const language = {
             [/[\w\-]+/, "attribute.name"],
             [/=/, "delimiter"],
             [/(\[\[-)/, [{ token:"delimiter", next:"@modxComment" }]],
-            [/(\[\[)(!?)([+*$%]?\+{0,2})((?:[\w\-.]+)?[\w\-.]+)/, ["delimiter", "delimiter", "delimiter", { token:"tag", next:"@main" }]],
+            [MODX_TAG_OPEN, ["delimiter", "delimiter", "delimiter", { token:"tag", next:"@main" }]],
             [/[ \t\r\n]+/]
             // whitespace
         ],
