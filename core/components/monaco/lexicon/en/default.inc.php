@@ -22,3 +22,7 @@ $_lang['setting_monaco.format_on_type'] = 'Format On Type';
 $_lang['setting_monaco.format_on_type_desc'] = 'Whether to format the code automatically as you type in the Monaco editor.';
 $_lang['setting_monaco.format_on_paste'] = 'Format On Paste';
 $_lang['setting_monaco.format_on_paste_desc'] = 'Whether to format the code automatically when you paste code into the Monaco editor.';
+$_lang['setting_monaco.tab_size'] = 'Tab Size';
+$_lang['setting_monaco.tab_size_desc'] = 'The number of spaces to use for a tab in the Monaco editor.';
+$_lang['setting_monaco.use_tabs'] = 'Use Tabs';
+$_lang['setting_monaco.use_tabs_desc'] = 'Whether to use tabs instead of spaces for indentation in the Monaco editor.';

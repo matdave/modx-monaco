@@ -36,6 +36,9 @@ Ext.extend(Monaco.Editor,
                 showRegionSectionHeaders: true,
             },
             inlineSuggest: {enabled: true},
+            detectIndentation: true,
+            tabSize: MODx.config['monaco.tab_size'] ? parseInt(MODx.config['monaco.tab_size']) : 4,
+            insertSpaces: parseInt(MODx.config['monaco.use_tabs']) !== 1,
         },
         initComponent: function () {
             Monaco.Editor.superclass.initComponent.call(this);
@@ -149,10 +152,11 @@ Ext.extend(Monaco.Editor,
                         editor.setValue(this.cfg.value);
                     }
                 }, this);
-                editor.onDidChangeModelContent(() => {
+                editor.onDidChangeModelContent((e) => {
                     var oldValue = renderTo.getValue();
                     renderTo.fireEvent('change', renderTo, editor.getValue(), oldValue)
                     renderTo.setValue(editor.getValue());
+                    this.autoCloseTags(e);
                 });
                 editor.onDidFocusEditorText(() => {
                     renderTo.fireEvent('focus', renderTo)
@@ -164,7 +168,6 @@ Ext.extend(Monaco.Editor,
                     renderTo.fireEvent('keyup', renderTo)
                 })
                 editor.onKeyDown((e) => {
-                    this.autoCloseTags(e);
                     renderTo.fireEvent('keydown', renderTo)
                     renderTo.fireEvent('keypress', renderTo)
                 });
@@ -240,7 +243,7 @@ Ext.extend(Monaco.Editor,
             const enabledLanguages = ["html", "javascript", "markdown", "modx", "twig", "typescript"];
 
             const model = editor.getModel();
-            if (!enabledLanguages.includes(model.getLanguageId())) {
+            if (!model || !enabledLanguages.includes(model.getLanguageId())) {
                 return;
             }
 
@@ -273,60 +276,66 @@ Ext.extend(Monaco.Editor,
                     "use",
                 ].includes(tag);
 
-            // when the user enters '>'
-            if (event.browserEvent.key === ">") {
-                const currentSelections = editor.getSelections();
+            const edits = [];
+            const newSelections = [];
 
-                const edits = [];
-                const newSelections = [];
-                // potentially insert the ending tag at each of the selections
-                for (const selection of currentSelections) {
-                    // shift the selection over by one to account for the new character
-                    newSelections.push(
-                        new monaco.Selection(
-                            selection.selectionStartLineNumber,
-                            selection.selectionStartColumn + 1,
-                            selection.endLineNumber,
-                            selection.endColumn + 1,
-                        ),
-                    );
-                    // grab the content before the cursor
-                    const contentBeforeChange = model.getValueInRange({
-                        startLineNumber: 1,
-                        startColumn: 1,
-                        endLineNumber: selection.endLineNumber,
-                        endColumn: selection.endColumn,
-                    });
-
-                    // if ends with a HTML tag we are currently closing
-                    const match = contentBeforeChange.match(/<([\w-]+)(?![^>]*\/>)[^>]*$/);
-                    if (!match) {
-                        continue;
-                    }
-
-                    const [fullMatch, tag] = match;
-
-                    // skip self-closing tags like <br> or <img>
-                    if (isSelfClosing(tag) || fullMatch.trim().endsWith("/")) {
-                        continue;
-                    }
-
-                    // add in the closing tag
-                    edits.push({
-                        range: {
-                            startLineNumber: selection.endLineNumber,
-                            startColumn: selection.endColumn + 1, // add 1 to offset for the inserting '>' character
-                            endLineNumber: selection.endLineNumber,
-                            endColumn: selection.endColumn + 1,
-                        },
-                        text: `</${tag}>`,
-                    });
+            for (const change of event.changes) {
+                if (change.text !== ">") {
+                    continue;
                 }
 
-                // wait for next tick to avoid it being an invalid operation
-                setTimeout(() => {
-                    editor.executeEdits(model.getValue(), edits, newSelections);
-                }, 0);
+                const { range } = change;
+                const tagEndLineNumber = range.startLineNumber;
+                const tagEndColumn = range.startColumn + 1;
+
+                const nextChar = model.getLineContent(tagEndLineNumber)[tagEndColumn - 1];
+                if (nextChar === "<") {
+                    continue;
+                }
+
+                // content before the just-inserted '>'
+                const contentBeforeChange = model.getValueInRange({
+                    startLineNumber: 1,
+                    startColumn: 1,
+                    endLineNumber: range.startLineNumber,
+                    endColumn: range.startColumn,
+                });
+
+                // if ends with a HTML tag we are currently closing
+                const match = contentBeforeChange.match(/<([\w-]+)(?![^>]*\/>)[^>]*$/);
+                if (!match) {
+                    continue;
+                }
+
+                const [fullMatch, tag] = match;
+
+                // skip self-closing tags like <br> or <img>
+                if (isSelfClosing(tag) || fullMatch.trim().endsWith("/")) {
+                    continue;
+                }
+
+                // add in the closing tag after the '>'
+                edits.push({
+                    range: {
+                        startLineNumber: tagEndLineNumber,
+                        startColumn: tagEndColumn,
+                        endLineNumber: tagEndLineNumber,
+                        endColumn: tagEndColumn,
+                    },
+                    text: `</${tag}>`,
+                });
+                newSelections.push(
+                    new monaco.Selection(
+                        tagEndLineNumber,
+                        tagEndColumn,
+                        tagEndLineNumber,
+                        tagEndColumn,
+                    ),
+                );
+            }
+
+            if (edits.length > 0) {
+                editor.executeEdits('autoCloseTags', edits, newSelections);
             }
         },
         setSchema: function (schema) {

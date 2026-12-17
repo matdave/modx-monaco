@@ -2,7 +2,7 @@
   "name": "Monaco",
   "lowCaseName": "monaco",
   "description": "Monaco is a code editor plugin for MODX.",
-  "version": "2.1.2-pl",
+  "version": "2.1.3-pl",
   "author": "matdave",
   "package": {
     "elements": {
@@ -32,6 +32,16 @@
         "key": "font_size",
         "type": "numberfield",
         "value": "14"
+      },
+      {
+        "key": "tab_size",
+        "type": "numberfield",
+        "value": "4"
+      },
+      {
+        "key": "use_tabs",
+        "type": "combo-boolean",
+        "value": "0"
       },
       {
         "key": "word_wrap",

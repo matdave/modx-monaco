@@ -4,8 +4,9 @@ registerHTMLLanguageService(
     'modx',
     {
         format: {
-            tabSize: 4,
-            insertSpaces: false,
+            tabSize: MODx.config['monaco.tab_size'] ? parseInt(MODx.config['monaco.tab_size']) : 4,
+            detectIndentation: true,
+            insertSpaces: parseInt(MODx.config['monaco.use_tabs']) !== 1,
             wrapLineLength: 120,
             unformatted: 'default": "a, abbr, acronym, b, bdo, big, br, button, cite, code, dfn, em, i, img, input, kbd, label, map, object, q, samp, select, small, span, strong, sub, sup, textarea, tt, var',
             contentUnformatted: "pre",
