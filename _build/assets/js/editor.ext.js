@@ -149,10 +149,25 @@ Ext.extend(Monaco.Editor,
                         editor.setValue(this.cfg.value);
                     }
                 }, this);
-                editor.onDidChangeModelContent((e) => {
+                editor.onDidChangeModelContent(() => {
+                    var oldValue = renderTo.getValue();
+                    renderTo.fireEvent('change', renderTo, editor.getValue(), oldValue)
                     renderTo.setValue(editor.getValue());
                 });
-                editor.onKeyDown(this.autoCloseTags.bind(this));
+                editor.onDidFocusEditorText(() => {
+                    renderTo.fireEvent('focus', renderTo)
+                })
+                editor.onDidBlurEditorText(() => {
+                    renderTo.fireEvent('blur', renderTo)
+                })
+                editor.onKeyUp(() => {
+                    renderTo.fireEvent('keyup', renderTo)
+                })
+                editor.onKeyDown((e) => {
+                    this.autoCloseTags(e);
+                    renderTo.fireEvent('keydown', renderTo)
+                    renderTo.fireEvent('keypress', renderTo)
+                });
                 MODx.load({
                     xtype: 'modx-treedrop',
                     target: editor,
